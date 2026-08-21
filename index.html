@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>후쿠오카 항공기 정보 대시보드</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f5f5f6; --bg-alt2:#eceeef; --border:#e0e1e3; --border-strong:#c9cacd;
+  --text:#151517; --text-muted:#68686d; --text-faint:#9a9a9f; --black:#111113;
+  --gray1:#3a3a3d; --gray2:#6d6d72; --gray3:#a2a2a7; --radius:10px;
+  --shadow:0 1px 2px rgba(0,0,0,0.04), 0 4px 14px rgba(0,0,0,0.05);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg-alt);color:var(--text);line-height:1.55;-webkit-font-smoothing:antialiased;}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 80px;}
+header.top{background:var(--black);color:#fff;padding:34px 20px 30px;}
+header.top .wrap{padding:0 20px;}
+.eyebrow{font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;color:#b9b9bd;margin-bottom:8px;font-weight:600;}
+h1.title{font-size:26px;margin:0 0 6px;font-weight:700;letter-spacing:-0.01em;}
+.subtitle{color:#c7c7cb;font-size:14px;margin:0;}
+.header-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;}
+.meta-pill{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);border-radius:999px;padding:6px 14px;font-size:12.5px;color:#e7e7e9;}
+.condition-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 22px;margin-top:-34px;position:relative;z-index:2;}
+.condition-card h2{font-size:15px;margin:0 0 14px;display:flex;align-items:center;gap:8px;}
+.info-icon{width:18px;height:18px;border-radius:50%;background:var(--gray2);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;}
+.cond-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;}
+.cond-item{border-left:2px solid var(--border-strong);padding-left:12px;}
+.cond-label{font-size:11.5px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;}
+.cond-value{font-size:13.5px;font-weight:600;color:var(--text);}
+.disclaimer{margin-top:16px;padding-top:14px;border-top:1px dashed var(--border-strong);font-size:12px;color:var(--text-muted);}
+section.month-block{margin-top:38px;}
+.month-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:6px;}
+.month-head h2{font-size:19px;margin:0;font-weight:700;}
+.month-head .month-sub{font-size:12.5px;color:var(--text-muted);}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;}
+.flight-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 16px 14px;display:flex;flex-direction:column;gap:10px;transition:box-shadow .15s ease, transform .15s ease;}
+.flight-card:hover{box-shadow:0 2px 4px rgba(0,0,0,0.06),0 10px 24px rgba(0,0,0,0.08);transform:translateY(-1px);}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+.rank-badge{font-size:11px;font-weight:700;background:var(--black);color:#fff;padding:3px 9px;border-radius:999px;letter-spacing:.02em;}
+.rank-badge.rank2{background:var(--gray1);} .rank-badge.rank3{background:var(--gray2);}
+.price{font-size:19px;font-weight:800;color:var(--black);white-space:nowrap;}
+.price small{font-size:11px;font-weight:500;color:var(--text-muted);}
+.card-dates{font-size:14.5px;font-weight:600;}
+.card-airline{font-size:12.5px;color:var(--text-muted);}
+.times-row{background:var(--bg-alt);border-radius:8px;padding:9px 10px;font-size:12.3px;color:var(--gray1);display:flex;flex-direction:column;gap:4px;}
+.times-row div span.lab{color:var(--text-muted);margin-right:5px;}
+.match-badge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--gray1);cursor:help;width:fit-content;border-bottom:1px dotted var(--border-strong);position:relative;}
+.match-badge .tip{visibility:hidden;opacity:0;position:absolute;bottom:130%;left:0;background:var(--black);color:#fff;font-size:11.5px;font-weight:400;padding:8px 10px;border-radius:6px;width:220px;line-height:1.4;transition:opacity .15s ease;z-index:10;box-shadow:var(--shadow);}
+.match-badge:hover .tip{visibility:visible;opacity:1;}
+.detail-toggle{margin-top:2px;background:none;border:none;font-size:12px;color:var(--gray1);cursor:pointer;padding:0;text-align:left;font-weight:600;display:flex;align-items:center;gap:4px;}
+.detail-toggle .chev{transition:transform .18s ease;font-size:10px;}
+.detail-toggle.open .chev{transform:rotate(180deg);}
+.detail-panel{max-height:0;overflow:hidden;transition:max-height .22s ease;font-size:12.3px;color:var(--text-muted);}
+.detail-panel.open{max-height:220px;}
+.detail-panel-inner{padding-top:8px;border-top:1px solid var(--border);margin-top:2px;display:flex;flex-direction:column;gap:6px;}
+.link-btn{display:inline-block;margin-top:4px;background:var(--black);color:#fff;text-decoration:none;font-size:12px;font-weight:600;padding:7px 12px;border-radius:7px;text-align:center;}
+.link-btn:hover{background:var(--gray1);}
+.chart-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 22px;margin-top:40px;}
+.chart-card h2{font-size:17px;margin:0 0 4px;}
+.chart-card p.desc{font-size:12.5px;color:var(--text-muted);margin:0 0 16px;}
+.chart-wrap{position:relative;height:380px;}
+.table-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 22px;margin-top:24px;}
+.table-head-row{display:flex;justify-content:space-between;align-items:center;cursor:pointer;}
+.table-head-row h2{font-size:17px;margin:0;}
+.table-toggle-btn{background:var(--bg-alt2);border:1px solid var(--border-strong);border-radius:7px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;}
+.table-scroll{overflow-x:auto;margin-top:16px;max-height:0;overflow-y:hidden;transition:max-height .25s ease;}
+.table-scroll.open{max-height:900px;overflow-y:auto;}
+table.compare{width:100%;border-collapse:collapse;font-size:12.8px;min-width:720px;}
+table.compare th{text-align:left;background:var(--bg-alt);color:var(--text-muted);font-weight:600;padding:9px 10px;border-bottom:1px solid var(--border-strong);white-space:nowrap;position:sticky;top:0;}
+table.compare td{padding:9px 10px;border-bottom:1px solid var(--border);white-space:nowrap;}
+table.compare tr:hover td{background:var(--bg-alt);}
+.best-cell{font-weight:700;} .mono{font-variant-numeric:tabular-nums;}
+.a-link{color:var(--text);font-weight:600;text-decoration:underline;}
+.modal-overlay{position:fixed;inset:0;background:rgba(15,15,17,0.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:100;}
+.modal-overlay.open{display:flex;}
+.modal-box{background:#fff;border-radius:12px;max-width:480px;width:100%;padding:26px 24px 22px;box-shadow:0 20px 60px rgba(0,0,0,0.3);max-height:85vh;overflow-y:auto;}
+.modal-box h3{margin:0 0 14px;font-size:16px;}
+.modal-box ul{margin:0;padding-left:18px;font-size:13px;color:var(--gray1);}
+.modal-box li{margin-bottom:8px;}
+.modal-close{margin-top:18px;width:100%;background:var(--black);color:#fff;border:none;border-radius:7px;padding:10px;font-size:13px;font-weight:600;cursor:pointer;}
+footer{margin-top:50px;padding-top:20px;border-top:1px solid var(--border-strong);font-size:11.5px;color:var(--text-faint);text-align:center;}
+@media (max-width:640px){h1.title{font-size:21px;} .chart-wrap{height:480px;} .cond-grid{grid-template-columns:1fr 1fr;}}
+@media (max-width:420px){.cond-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="eyebrow">JEFFREY · FLIGHT DASHBOARD</div>
+    <h1 class="title">후쿠오카(FUK) 항공기 정보 대시보드</h1>
+    <p class="subtitle">인천(ICN) ↔ 후쿠오카(FUK) · 3박4일 · 금요일 출발 전용 · 월별 최저가 TOP 3</p>
+    <div class="header-meta">
+      <span class="meta-pill">검색기간 2026.10.01 ~ 12.31</span>
+      <span class="meta-pill">출발 인천(ICN)</span>
+      <span class="meta-pill">직항만</span>
+      <span class="meta-pill">조회일 2026.08.20</span>
+    </div>
+  </div>
+</header>
+<div class="wrap">
+  <div class="condition-card">
+    <h2>검색 조건 <span class="info-icon" id="infoIconBtn" title="상세 조건 보기">i</span></h2>
+    <div class="cond-grid">
+      <div class="cond-item"><div class="cond-label">일정</div><div class="cond-value">3박4일 (금요일 출발 → 월요일 귀국)</div></div>
+      <div class="cond-item"><div class="cond-label">가는편 선호 시간</div><div class="cond-value">11:00 이전 출발</div></div>
+      <div class="cond-item"><div class="cond-label">오는편 선호 시간</div><div class="cond-value">낮 12:00 ~ 오후 2:00 사이 출발</div></div>
+      <div class="cond-item"><div class="cond-label">선정 기준</div><div class="cond-value">월별 최저 비용 3개 (직항, 조건 충족)</div></div>
+    </div>
+    <div class="disclaimer">⚠ 가격은 2026.08.20 구글 항공편(Google Flights) 실시간 조회 기준이며, 항공권 특성상 가격은 수시로 변동됩니다. 예약 전 반드시 카드 내 링크를 클릭해 최신 가격과 좌석을 재확인하세요. 참고: 12/25(금)→12/28(월) 크리스마스 연휴 조합은 동일 항공사·시간대 기준 ₩547,900으로 다른 12월 주말 대비 36~52% 비싸 성수기 이상치로 판단, TOP 3에서 제외했습니다.</div>
+  </div>
+
+  <div class="chart-card">
+    <h2>월별 최저가 비교 차트</h2>
+    <p class="desc">9개 옵션(10~12월 × 3개) 가격 비교 (왕복, 1인 기준)</p>
+    <div class="chart-wrap"><canvas id="priceChart"></canvas></div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-head-row" id="tableToggleRow">
+      <h2>전체 비교표 (9개 옵션)</h2>
+      <button class="table-toggle-btn" id="tableToggleBtn">펼치기 ▾</button>
+    </div>
+    <div class="table-scroll" id="tableScroll">
+      <table class="compare">
+        <thead><tr><th>월</th><th>순위</th><th>가는날</th><th>오는날</th><th>항공사</th><th>가는편</th><th>오는편</th><th>가격(KRW)</th><th>선호시간</th><th>링크</th></tr></thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="monthSections"></div>
+
+  <footer>후쿠오카 항공기 정보 대시보드 · 데이터 출처: Google Flights (google.com/travel/flights) 실시간 조회 · 예약은 항공사 또는 여행 플랫폼에서 직접 진행하세요.</footer>
+</div>
+
+<div class="modal-overlay" id="infoModal">
+  <div class="modal-box">
+    <h3>대시보드 안내</h3>
+    <ul>
+      <li><b>일정 패턴</b> — 3박4일 여행을 금요일 출발 → 월요일 귀국으로 한정하여 2026.10.01~12.31 사이 후보 13개 조합(직항 기준)을 전수 조사했습니다.</li>
+      <li><b>선호 시간</b> — 가는편은 11:00 이전 출발, 오는편은 낮 12:00~오후 2:00(14:00) 사이 출발하는 항공편을 우선했습니다. 기준 시각은 "출발" 시각입니다.</li>
+      <li><b>항공편 조건</b> — 직항(비경유) 항공편만 대상으로 했습니다.</li>
+      <li><b>선정 기준</b> — 각 월(10·11·12월)마다 선호 시간대를 만족하는 직항 조합 중 가격이 가장 낮은 3개를 선정했습니다.</li>
+      <li><b>가격 변동</b> — 항공권 가격은 실시간으로 변동되므로, 각 카드의 "구글 항공편에서 보기" 링크로 반드시 최신가를 재확인 후 예약하세요.</li>
+    </ul>
+    <button class="modal-close" id="modalCloseBtn">닫기</button>
+  </div>
+</div>
+
+<script>
+const flights = [
+  {month:"10월", monthKey:"oct", rank:1, dOutLabel:"10.16(금)", dInLabel:"10.19(월)", airline:"제주항공 (7C)", out:"ICN 06:30 → FUK 08:00", ret:"FUK 12:15 → ICN 13:45", price:355900, match:"충족", url:"https://www.google.com/travel/flights?q=Flights%20from%20Seoul%20Incheon%20to%20Fukuoka%20on%202026-10-16%20through%202026-10-19%20nonstop"},
+  {month:"10월", monthKey:"oct", rank:2, dOutLabel:"10.30(금)", dInLabel:"11.02(월)", airline:"제주항공 (7C)", out:"ICN 06:30 → FUK 07:55", ret:"FUK 13:00 → ICN 14:30", price:381900, match:"충족", url:"https://www.google.com/travel/flights?q=Flights%20from%20Seoul%20Incheon%20to%20Fukuoka%20on%202026-10-30%20through%202026-11-02%20nonstop"},
+  {month:"10월", monthKey:"oct", rank:3, dOutLabel:"10.23(금)", dInLabel:"10.26(월)", airline:"에어부산 (BX)", out:"ICN 07:20 → FUK 08:55", ret:"FUK 13:50 → ICN 15:30", price:419900, match:"충족", url:"https://www.google.com/travel/flights?q=Flights%20from%20Seoul%20Incheon%20to%20Fukuoka%20on%202026-10-23%20through%202026-10-26%20nonstop"},
+
+  {month:"11월", monthKey:"nov", rank:1, dOutLabel:"11.13(금)", dInLabel:"11.16(월)", airline:"에어부산 (BX)", out:"ICN 07:25 → FUK 08:55", ret:"FUK 13:50 → ICN 15:30", price:419900, match:"충족", url:"https://www.google.com/travel/flights?q=Flights%20from%20Seoul%20Incheon%20to%20Fukuoka%20on%202026-11-13%20through%202026-11-16%20nonstop"},
+  {month:"11월", monthKey:"nov", rank:2, dOutLabel:"11.20(금)", dInLabel:"11.23(월)", airline:"에어부산 (BX)", out:"ICN 07:25 → FUK 08:55", ret:"FUK 13:50 → ICN 15:30", price:419900, match:"충족", url:"https://www.google.com/travel/flights?q=Flights%20from%20Seoul%20Incheon%20to%20Fukuoka%20on%202026-11-20%20through%202026-11-23%20nonstop"},
+  {month:"11월", monthKey:"nov", rank:3, dOutLabel:"11.06(금)", dInLabel:"11.09(월)", airline:"에어부산 (BX)", out:"ICN 07:25 → FUK 08:55", ret:"FUK 13:50 → ICN 15:30", price:429900, match:"충족", url:"https://www.google.com/travel/flights?q=Flights%20from%20Seoul%20Incheon%20to%20Fukuoka%20on%202026-11-06%20through%202026-11-09%20nonstop"},
+
+  {month:"12월", monthKey:"dec", rank:1, dOutLabel:"12.11(금)", dInLabel:"12.14(월)", airline:"에어부산 (BX)", out:"ICN 07:25 → FUK 08:55", ret:"FUK 13:50 → ICN 15:30", price:359900, match:"충족", url:"https://www.google.com/travel/flights?q=Flights%20from%20Seoul%20Incheon%20to%20Fukuoka%20on%202026-12-11%20through%202026-12-14%20nonstop"},
+  {month:"12월", monthKey:"dec", rank:2, dOutLabel:"12.04(금)", dInLabel:"12.07(월)", airline:"에어부산 (BX)", out:"ICN 07:25 → FUK 08:55", ret:"FUK 13:50 → ICN 15:30", price:379900, match:"충족", url:"https://www.google.com/travel/flights?q=Flights%20from%20Seoul%20Incheon%20to%20Fukuoka%20on%202026-12-04%20through%202026-12-07%20nonstop"},
+  {month:"12월", monthKey:"dec", rank:3, dOutLabel:"12.18(금)", dInLabel:"12.21(월)", airline:"에어부산 (BX)", out:"ICN 07:25 → FUK 08:55", ret:"FUK 13:50 → ICN 15:30", price:409900, match:"충족", url:"https://www.google.com/travel/flights?q=Flights%20from%20Seoul%20Incheon%20to%20Fukuoka%20on%202026-12-18%20through%202026-12-21%20nonstop"},
+];
+
+const monthMeta = {
+  oct:{title:"10월 (October)", sub:"제주항공 최저가 구간 포함"},
+  nov:{title:"11월 (November)", sub:"에어부산 고정 스케줄 중심"},
+  dec:{title:"12월 (December)", sub:"성탄 연휴(12/25) 제외 · 에어부산 고정 스케줄"},
+};
+
+function fmtPrice(p){ return "₩" + p.toLocaleString("ko-KR"); }
+
+function buildCard(f){
+  const rankClass = f.rank===1?"":( f.rank===2?"rank2":"rank3");
+  const detailId = "detail_" + f.monthKey + "_" + f.rank;
+  return `
+  <div class="flight-card">
+    <div class="card-top">
+      <span class="rank-badge ${rankClass}">${f.month} ${f.rank}위 최저가</span>
+      <span class="price">${fmtPrice(f.price)}<br><small>1인 왕복</small></span>
+    </div>
+    <div class="card-dates">${f.dOutLabel} → ${f.dInLabel}</div>
+    <div class="card-airline">${f.airline} · 직항</div>
+    <div class="times-row">
+      <div><span class="lab">가는편</span>${f.out}</div>
+      <div><span class="lab">오는편</span>${f.ret}</div>
+    </div>
+    <div class="match-badge">✓ 선호시간 ${f.match}
+      <span class="tip">가는편 11:00 이전 출발 / 오는편 12:00~14:00 출발 조건을 모두 만족합니다.</span>
+    </div>
+    <button class="detail-toggle" data-target="${detailId}">상세 정보 <span class="chev">▾</span></button>
+    <div class="detail-panel" id="${detailId}">
+      <div class="detail-panel-inner">
+        <div>여행 기간: 3박4일 (${f.dOutLabel} ~ ${f.dInLabel})</div>
+        <div>가격은 2026.08.20 기준 실시간 조회가이며 변동될 수 있습니다.</div>
+        <a class="link-btn" href="${f.url}" target="_blank" rel="noopener">구글 항공편에서 보기 →</a>
+      </div>
+    </div>
+  </div>`;
+}
+
+function render(){
+  const container = document.getElementById("monthSections");
+  let html = "";
+  ["oct","nov","dec"].forEach(mk=>{
+    const items = flights.filter(f=>f.monthKey===mk);
+    const meta = monthMeta[mk];
+    html += `<section class="month-block">
+      <div class="month-head"><h2>${meta.title}</h2><span class="month-sub">${meta.sub}</span></div>
+      <div class="card-grid">${items.map(f=>buildCard(f)).join("")}</div>
+    </section>`;
+  });
+  container.innerHTML = html;
+
+  const tbody = document.getElementById("tableBody");
+  tbody.innerHTML = flights.map(f=>`
+    <tr>
+      <td>${f.month}</td>
+      <td>${f.rank}위</td>
+      <td>${f.dOutLabel}</td>
+      <td>${f.dInLabel}</td>
+      <td>${f.airline}</td>
+      <td class="mono">${f.out}</td>
+      <td class="mono">${f.ret}</td>
+      <td class="mono ${f.rank===1?"best-cell":""}">${fmtPrice(f.price)}</td>
+      <td>✓ ${f.match}</td>
+      <td><a class="a-link" href="${f.url}" target="_blank" rel="noopener">검색</a></td>
+    </tr>`).join("");
+
+  document.querySelectorAll(".detail-toggle").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const panel = document.getElementById(btn.dataset.target);
+      panel.classList.toggle("open");
+      btn.classList.toggle("open");
+      btn.innerHTML = (panel.classList.contains("open") ? "접기 " : "상세 정보 ") + '<span class="chev">▾</span>';
+    });
+  });
+
+  const ctx = document.getElementById("priceChart").getContext("2d");
+  const colors = {oct:"#111113", nov:"#3a3a3d", dec:"#6d6d72"};
+  new Chart(ctx, {
+    type:"bar",
+    data:{
+      labels: flights.map(f=>`${f.month} ${f.rank}위 (${f.dOutLabel}~${f.dInLabel.split("(")[0]})`),
+      datasets:[{
+        label:"왕복 가격 (KRW, 1인)",
+        data: flights.map(f=>f.price),
+        backgroundColor: flights.map(f=>colors[f.monthKey]),
+        borderRadius:4,
+        maxBarThickness:26,
+      }]
+    },
+    options:{
+      indexAxis:"y",
+      responsive:true,
+      maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{ callbacks:{ label: (c)=> "₩" + c.parsed.x.toLocaleString("ko-KR") } }
+      },
+      scales:{
+        x:{ ticks:{ callback:(v)=> "₩"+Number(v).toLocaleString("ko-KR") }, grid:{color:"#eceeef"} },
+        y:{ grid:{display:false}, ticks:{font:{size:11}} }
+      }
+    }
+  });
+
+  const tableScroll = document.getElementById("tableScroll");
+  const tableBtn = document.getElementById("tableToggleBtn");
+  document.getElementById("tableToggleRow").addEventListener("click", ()=>{
+    tableScroll.classList.toggle("open");
+    tableBtn.textContent = tableScroll.classList.contains("open") ? "접기 ▴" : "펼치기 ▾";
+  });
+
+  const modal = document.getElementById("infoModal");
+  document.getElementById("infoIconBtn").addEventListener("click", ()=> modal.classList.add("open"));
+  document.getElementById("modalCloseBtn").addEventListener("click", ()=> modal.classList.remove("open"));
+  modal.addEventListener("click", (e)=>{ if(e.target===modal) modal.classList.remove("open"); });
+}
+
+render();
+</script>
+</body>
+</html>
